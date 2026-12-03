@@ -1,7 +1,7 @@
-/* global Office, Excel, Enderecos, LupaExcel, LupaCores, Janela */
+/* global Office, Excel, Enderecos, LupaExcel, LupaCores, LupaMapa, Janela */
 "use strict";
 
-const VERSAO = "0.3.0";
+const VERSAO = "0.4.0";
 const LIMITE_CELULAS = 5000; // seleção maior que isso não busca precedentes nem dependentes
 const LIMITE_ITENS = 200; // máximo de blocos listados por tipo
 
@@ -18,6 +18,9 @@ const ACOES = {
   RastrearDependentes: { tecla: "Ctrl+Shift+Q", descricao: "Dependentes", executar: () => Janela.explorarSelecao("dependentes") },
   FluxoCalculo: { tecla: "Ctrl+Shift+F", descricao: "Fluxo de cálculo", executar: () => Janela.abrirFluxo() },
   VoltarExploracao: { tecla: "Ctrl+Shift+Z", descricao: "Voltar à exploração anterior", executar: () => Janela.voltar() },
+  MapaFormulas: { tecla: "Ctrl+Shift+M", descricao: "Mapa de fórmulas (liga/desliga)", executar: () => alternarMapa() },
+  ProximaUnica: { tecla: "Ctrl+Shift+J", descricao: "Próxima fórmula única", executar: () => pularUnica(1) },
+  UnicaAnterior: { tecla: "Ctrl+Shift+K", descricao: "Fórmula única anterior", executar: () => pularUnica(-1) },
   MostrarFormulaReserva: { tecla: "Ctrl+Alt+Shift+F", descricao: "Abrir o painel", executar: () => mostrarPainel() },
 };
 
@@ -55,6 +58,34 @@ function ligarBotoes() {
   acao("btn-voltar-exploracao", ACOES.VoltarExploracao.executar);
   acao("btn-remover-cores", () => LupaCores.limpar({ todas: true }));
   acao("btn-fixar-cores", () => LupaCores.fixar());
+  acao("btn-mapa", ACOES.MapaFormulas.executar);
+  acao("btn-mapa-aplicar", async () => rodarMapa(() => LupaMapa.abaAtiva().then((aba) => LupaMapa.aplicar([aba]))));
+  acao("btn-mapa-todas", () => rodarMapa(() => LupaMapa.aplicarEmTodas()));
+  acao("btn-mapa-remover", () => rodarMapa(() => LupaMapa.remover()));
+  acao("btn-mapa-remover-todas", () => rodarMapa(() => LupaMapa.remover({ todas: true })));
+  acao("btn-unica-anterior", ACOES.UnicaAnterior.executar);
+  acao("btn-unica-proxima", ACOES.ProximaUnica.executar);
+  try {
+    ligarMapa();
+  } catch (e) {
+    $("mapa-msg").textContent = `Mapa indisponível: ${descreverErro(e)}`;
+  }
+}
+
+// Seção do mapa no painel. Isolada: uma falha aqui não pode impedir os atalhos de serem registrados.
+function ligarMapa() {
+  $("mapa-analisar").addEventListener("change", (ev) => {
+    LupaMapa.salvarOpcoes({ analisarUnicas: ev.target.checked });
+    mostrarLegenda();
+    $("mapa-msg").textContent = "Opção guardada. Aplique o mapa de novo para ver.";
+  });
+  $("btn-mapa-cores-padrao").addEventListener("click", () => {
+    LupaMapa.salvarOpcoes({ cores: {} });
+    mostrarLegenda();
+    $("mapa-msg").textContent = "Cores de volta ao padrão. Aplique o mapa de novo para ver.";
+  });
+  $("mapa-analisar").checked = LupaMapa.opcoes().analisarUnicas;
+  mostrarLegenda();
   $("btn-voltar").addEventListener("click", voltar);
   $("btn-atualizar").addEventListener("click", () => {
     atualizar();
@@ -152,6 +183,77 @@ async function restaurarAtalhos() {
     $("atalhos-msg").textContent = `O Office não aceitou: ${descreverErro(e)}`;
   }
   mostrarAtalhos();
+}
+
+// ---------- Mapa de fórmulas ----------
+
+async function alternarMapa() {
+  await rodarMapa(() => LupaMapa.alternar());
+}
+
+async function rodarMapa(executar) {
+  $("mapa-msg").textContent = "Lendo a planilha…";
+  try {
+    mostrarResumoMapa(await executar());
+  } catch (e) {
+    $("mapa-msg").textContent = "";
+    throw e;
+  }
+}
+
+function mostrarResumoMapa(resumo) {
+  const abas = resumo.abas.length === 1 ? `na aba ${resumo.abas[0]}` : `em ${resumo.abas.length} abas`;
+  if (!resumo.ligado) {
+    $("mapa-msg").textContent = resumo.abas.length ? `Mapa removido ${abas}.` : "Mapa removido de todas as abas.";
+    mostrarLegenda();
+    registrarEvento(`mapa removido ${abas}`);
+    return;
+  }
+  $("mapa-msg").textContent = resumo.abas.length
+    ? `Mapa aplicado ${abas}: ${numero(resumo.formulas)} ${resumo.formulas === 1 ? "fórmula" : "fórmulas"}. Ctrl+Shift+M de novo tira.`
+    : "Não há nada preenchido para mapear.";
+  mostrarLegenda(resumo.totais);
+  registrarEvento(`mapa aplicado ${abas}`);
+}
+
+// Legenda do mapa com a cor de cada categoria (dá para trocar ou desligar) e a contagem do último mapa.
+function mostrarLegenda(totais) {
+  const caixa = $("mapa-legenda");
+  caixa.replaceChildren();
+  for (const cat of LupaMapa.legenda()) {
+    if (!cat.ativa) continue;
+    const linha = elemento("label", "legenda-item");
+    linha.title = cat.descricao;
+    const pintar = document.createElement("input");
+    pintar.type = "checkbox";
+    pintar.checked = Boolean(cat.cor);
+    pintar.title = "Pintar esta categoria";
+    const cor = document.createElement("input");
+    cor.type = "color";
+    cor.value = (cat.cor || cat.padrao).toLowerCase();
+    cor.disabled = !cat.cor;
+    pintar.addEventListener("change", () => {
+      cor.disabled = !pintar.checked;
+      guardarCor(cat.id, pintar.checked ? cor.value.toUpperCase() : "");
+    });
+    cor.addEventListener("change", () => guardarCor(cat.id, cor.value.toUpperCase()));
+    const conta = totais && totais[cat.id] !== undefined ? numero(totais[cat.id]) : "";
+    linha.append(pintar, cor, elemento("span", "nome", cat.nome), elemento("span", "conta", conta));
+    caixa.append(linha);
+  }
+}
+
+function guardarCor(id, valor) {
+  const { cores } = LupaMapa.opcoes();
+  LupaMapa.salvarOpcoes({ cores: { ...cores, [id]: valor } });
+  $("mapa-msg").textContent = "Cor guardada. Aplique o mapa de novo para ver.";
+}
+
+async function pularUnica(direcao) {
+  const endereco = await LupaMapa.irParaUnica(direcao);
+  $("mapa-msg").textContent = endereco
+    ? `Fórmula única em ${Enderecos.semCifrao(endereco)}.`
+    : "Esta aba não tem fórmulas únicas.";
 }
 
 // ---------- Leitura da célula, precedentes e dependentes (painel) ----------

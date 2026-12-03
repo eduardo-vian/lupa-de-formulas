@@ -21,6 +21,21 @@
       "name": "Lupa: voltar à exploração anterior"
     },
     {
+      "id": "MapaFormulas",
+      "type": "ExecuteFunction",
+      "name": "Lupa: mapa de fórmulas (liga/desliga)"
+    },
+    {
+      "id": "ProximaUnica",
+      "type": "ExecuteFunction",
+      "name": "Lupa: próxima fórmula única"
+    },
+    {
+      "id": "UnicaAnterior",
+      "type": "ExecuteFunction",
+      "name": "Lupa: fórmula única anterior"
+    },
+    {
       "id": "MostrarFormulaReserva",
       "type": "ExecuteFunction",
       "name": "Lupa: abrir o painel"
@@ -31,6 +46,9 @@
     { "action": "RastrearDependentes", "key": { "default": "Ctrl+Shift+Q" } },
     { "action": "FluxoCalculo", "key": { "default": "Ctrl+Shift+F" } },
     { "action": "VoltarExploracao", "key": { "default": "Ctrl+Shift+Z" } },
+    { "action": "MapaFormulas", "key": { "default": "Ctrl+Shift+M" } },
+    { "action": "ProximaUnica", "key": { "default": "Ctrl+Shift+J" } },
+    { "action": "UnicaAnterior", "key": { "default": "Ctrl+Shift+K" } },
     { "action": "MostrarFormulaReserva", "key": { "default": "Ctrl+Alt+Shift+F" } }
   ]
 }
