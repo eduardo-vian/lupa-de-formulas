@@ -27,7 +27,7 @@ A Lupa não está na loja de suplementos da Microsoft, então procurar "Lupa" em
 
 - **Excel da web:** Página Inicial > Suplementos > Mais Configurações > Carregar meu suplemento, e escolher o `manifest.xml`.
 - **Mac:** copiar o `manifest.xml` para `~/Library/Containers/com.microsoft.Excel/Data/Documents/wef` (criar a pasta `wef` se não existir), reabrir o Excel e escolher a Lupa em Página Inicial > Suplementos.
-- **Windows:** registrar o manifesto para o seu usuário com a ferramenta da Microsoft (`npx office-addin-dev-settings sideload docs/manifest.xml`) e reabrir o Excel; a Lupa aparece em Página Inicial > Suplementos. O caminho alternativo documentado pela Microsoft é uma pasta compartilhada em rede marcada como catálogo confiável (Arquivo > Opções > Central de Confiabilidade > Catálogos de Suplementos Confiáveis) e depois Suplementos > Avançado > PASTA COMPARTILHADA.
+- **Windows:** registrar o manifesto para o seu usuário com a ferramenta da Microsoft (`npx office-addin-dev-settings register docs/manifest.xml`; `registered` lista e `unregister` tira) e reabrir o Excel; a Lupa aparece em Página Inicial > Suplementos. O registro guarda o caminho do `manifest.xml`: mover ou renomear a pasta desfaz a instalação. O caminho alternativo documentado pela Microsoft é uma pasta compartilhada em rede marcada como catálogo confiável (Arquivo > Opções > Central de Confiabilidade > Catálogos de Suplementos Confiáveis) e depois Suplementos > Avançado > PASTA COMPARTILHADA.
 
 Uma versão nova publicada no GitHub Pages chega sozinha; só a troca de botões da faixa de opções pede reinstalar.
 
